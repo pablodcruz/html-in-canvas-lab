@@ -38,63 +38,45 @@
 
     <main id="main">
       <section class="hero" id="top">
-        <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
-        <div class="hero-grid" aria-hidden="true"></div>
-
         <div class="hero-copy">
-          <div class="eyebrow">
-            <span class="pulse-dot" aria-hidden="true"></span>
-            Experimental web platform field guide
-          </div>
-          <h1>Put the <em>DOM</em><br />inside the canvas.</h1>
+          <div class="eyebrow">Experimental web platform</div>
+          <h1>HTML in<br /><em>Canvas</em></h1>
           <p class="hero-intro">
-            Real HTML as a canvas texture—still selectable, searchable,
-            accessible, and interactive. Explore the API through original,
-            progressive-enhancement demos.
+            Draw a real HTML form on a canvas. Change its color, move a slider,
+            and see how the browser keeps the controls interactive.
           </p>
           <div class="hero-actions">
             <a class="button button-primary" href="#experiments">
-              Run the experiments <span aria-hidden="true">↓</span>
+              Try the demos <span aria-hidden="true">↓</span>
             </a>
-            <a
-              class="button button-secondary"
-              href="https://developer.chrome.com/blog/html-in-canvas-origin-trial"
-            >
-              Read the Chrome brief <span aria-hidden="true">↗</span>
+            <a class="button button-secondary" href="./features.html">
+              Capability Atlas <span aria-hidden="true">→</span>
             </a>
           </div>
         </div>
 
-        <div class="hero-console" aria-label="Browser capability status">
-          <div class="console-bar">
-            <div class="traffic-lights" aria-hidden="true">
-              <span></span><span></span><span></span>
+        <figure class="type-study">
+          <div class="specimen">
+            <div class="specimen-type" aria-hidden="true">
+              <span>&amp;<i></i></span>
             </div>
-            <span>capability-check.js</span>
-            <span class="console-index">01</span>
+            <canvas id="heroCanvas" aria-hidden="true"></canvas>
+            <input id="typeSplit" type="range" min="0" max="100" value="50"
+              aria-label="Compare HTML text and canvas halftone" hidden />
+            <span class="split-handle" aria-hidden="true">↔</span>
           </div>
-          <div class="console-body">
-            <p><span class="code-keyword">const</span> canvas = document.<span class="code-method">querySelector</span>(<span class="code-string">"canvas"</span>);</p>
-            <p><span class="code-keyword">const</span> ctx = canvas.<span class="code-method">getContext</span>(<span class="code-string">"2d"</span>);</p>
-            <p class="console-result">
-              <span aria-hidden="true">›</span>
-              <span id="heroCapability">Checking browser capability…</span>
-            </p>
-          </div>
-          <div class="console-status">
-            <span class="status-icon" id="statusIcon" aria-hidden="true">◌</span>
-            <div>
-              <span class="status-label">Runtime</span>
-              <strong id="statusTitle">Inspecting this browser</strong>
-              <small id="statusDetail">Testing CanvasRenderingContext2D</small>
-            </div>
-          </div>
-        </div>
+          <figcaption>
+            <span>HTML text</span>
+            <span class="split-hint">Drag to compare</span>
+            <span class="split-target">Canvas 2D</span>
+          </figcaption>
+        </figure>
 
-        <div class="hero-meta" aria-label="Project facts">
-          <span>Chrome 148–150 origin trial</span>
-          <span>Canvas 2D · WebGL · WebGPU</span>
-          <span>Progressive enhancement</span>
+        <div class="runtime" role="status">
+          <span id="statusIcon" aria-hidden="true">○</span>
+          <strong id="statusTitle">Static guide</strong>
+          <span id="statusDetail">Enable JavaScript to try the interactive demos.</span>
+          <code id="heroCapability"></code>
         </div>
       </section>
 

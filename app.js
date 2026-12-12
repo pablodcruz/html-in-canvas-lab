@@ -14,12 +14,12 @@ const capability = {
 if (supportsDrawElement) {
   capability.result.textContent = "drawElementImage() is available";
   capability.title.textContent = "Native API available";
-  capability.detail.textContent = "You can run the experimental renderer";
+  capability.detail.textContent = "Select Native API in the first demo to try it.";
   capability.icon.textContent = "✓";
 } else {
-  capability.result.textContent = "fallback → semantic DOM";
-  capability.title.textContent = "Compatibility mode active";
-  capability.detail.textContent = "Use Chrome Canary + canvas flag for native mode";
+  capability.result.textContent = "drawElementImage() unavailable";
+  capability.title.textContent = "Compatibility mode";
+  capability.detail.textContent = "The form uses standard HTML in this browser.";
   capability.icon.textContent = "↳";
   capability.nativeButton.disabled = true;
   capability.nativeButton.title = "drawElementImage() is unavailable in this browser";
@@ -27,66 +27,61 @@ if (supportsDrawElement) {
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
+// Compare real DOM type with a regular 2D canvas, even without drawElementImage.
 function setupHeroCanvas() {
   const canvas = document.querySelector("#heroCanvas");
+  const specimen = canvas.parentElement;
+  const glyph = specimen.querySelector(".specimen-type span");
+  const baseline = glyph.querySelector("i");
+  const split = document.querySelector("#typeSplit");
   const ctx = canvas.getContext("2d");
-  let width = 0;
-  let height = 0;
-  let animationFrame;
-  const pointer = { x: 0.72, y: 0.32 };
-  const dots = Array.from({ length: 46 }, (_, index) => ({
-    x: ((index * 83) % 101) / 100,
-    y: ((index * 47 + 13) % 97) / 100,
-    r: 0.6 + (index % 4) * 0.38,
-    speed: 0.00008 + (index % 5) * 0.000012,
-  }));
+  const sample = document.createElement("canvas");
+  const mask = sample.getContext("2d", { willReadFrequently: true });
+  if (!ctx || !mask || !window.ResizeObserver) return;
 
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
+  function updateSplit() {
+    specimen.style.setProperty("--split", `${split.value}%`);
+    split.setAttribute("aria-valuetext", `${split.value}% HTML, ${100 - split.value}% canvas`);
+  }
+
+  function render() {
+    const { width, height, left, top } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+
+    // Sample the same font, origin and baseline as the HTML on a coarse grid.
+    const style = getComputedStyle(glyph);
+    const pitch = width / 72;
+    sample.width = 72;
+    sample.height = Math.ceil(height / pitch);
+    mask.scale(1 / pitch, 1 / pitch);
+    mask.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    mask.fillText(glyph.textContent, glyph.getBoundingClientRect().left - left,
+      baseline.getBoundingClientRect().top - top);
+    const pixels = mask.getImageData(0, 0, sample.width, sample.height).data;
+
     const scale = Math.min(window.devicePixelRatio || 1, 2);
-    width = rect.width;
-    height = rect.height;
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  }
-
-  function draw(time = 0) {
-    ctx.clearRect(0, 0, width, height);
-    dots.forEach((dot, index) => {
-      const drift = reducedMotion ? 0 : Math.sin(time * dot.speed + index) * 15;
-      const x = dot.x * width + drift;
-      const y = dot.y * height + Math.cos(time * dot.speed + index) * 8;
-      const distance = Math.hypot(x - pointer.x * width, y - pointer.y * height);
-      const glow = Math.max(0, 1 - distance / 280);
-
-      ctx.beginPath();
-      ctx.arc(x, y, dot.r + glow * 1.8, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${index % 3 === 0 ? "200,255,61" : "150,145,255"}, ${0.18 + glow * 0.55})`;
-      ctx.fill();
-
-      if (glow > 0.2) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(pointer.x * width, pointer.y * height);
-        ctx.strokeStyle = `rgba(200,255,61,${glow * 0.08})`;
-        ctx.stroke();
+    ctx.scale(scale * pitch, scale * pitch);
+    ctx.fillStyle = getComputedStyle(specimen).getPropertyValue("--acid");
+    ctx.beginPath();
+    for (let y = 0; y < sample.height; y++) {
+      for (let x = 0; x < sample.width; x++) {
+        const coverage = pixels[(y * sample.width + x) * 4 + 3] / 255;
+        if (!coverage) continue;
+        const radius = 0.46 * Math.sqrt(coverage);
+        ctx.moveTo(x + 0.5 + radius, y + 0.5);
+        ctx.arc(x + 0.5, y + 0.5, radius, 0, 2 * Math.PI);
       }
-    });
-
-    if (!reducedMotion) animationFrame = requestAnimationFrame(draw);
+    }
+    ctx.fill();
+    split.hidden = false;
+    specimen.classList.add("is-ready");
   }
 
-  canvas.closest(".hero").addEventListener("pointermove", (event) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = (event.clientX - rect.left) / rect.width;
-    pointer.y = (event.clientY - rect.top) / rect.height;
-  });
-
-  window.addEventListener("resize", resize);
-  resize();
-  draw();
-  return () => cancelAnimationFrame(animationFrame);
+  split.addEventListener("input", updateSplit);
+  updateSplit();
+  new ResizeObserver(render).observe(specimen);
 }
 
 function setupControlSurface() {
@@ -100,7 +95,7 @@ function setupControlSurface() {
 
   function syncControls(source) {
     const value = source.value;
-    document.querySelectorAll('input[type="range"]').forEach((input) => {
+    stage.querySelectorAll('input[type="range"]').forEach((input) => {
       input.value = value;
       input.style.setProperty("--range", `${value}%`);
       input.nextElementSibling.value = `${value}%`;
@@ -108,7 +103,7 @@ function setupControlSurface() {
     stage.style.setProperty("--signal", value / 100);
   }
 
-  document.querySelectorAll('input[type="range"]').forEach((input) => {
+  stage.querySelectorAll('input[type="range"]').forEach((input) => {
     input.addEventListener("input", () => syncControls(input));
   });
 
